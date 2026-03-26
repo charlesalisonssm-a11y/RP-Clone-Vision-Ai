@@ -11,30 +11,9 @@ import {
   Shirt,
   MapPin,
   Loader2,
-  X,
-  LogIn,
-  LogOut,
-  User as UserIcon
+  X
 } from 'lucide-react';
 import { cn } from './lib/utils';
-import { 
-  auth, 
-  db, 
-  loginWithGoogle, 
-  logout, 
-  handleFirestoreError, 
-  OperationType,
-  UserProfile
-} from './firebase';
-import { 
-  onAuthStateChanged, 
-  User 
-} from 'firebase/auth';
-import { 
-  doc, 
-  setDoc, 
-  serverTimestamp
-} from 'firebase/firestore';
 
 // Error Boundary Component
 // Removed due to lint issues with class components in this environment
@@ -43,8 +22,6 @@ import {
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthReady, setIsAuthReady] = useState(false);
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -71,31 +48,6 @@ export default function App() {
       console.log("Consent granted. Ready for AdSense.");
     }
   }, [hasConsent]);
-
-  // Auth Listener
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      setIsAuthReady(true);
-
-      if (currentUser) {
-        // Sync user profile to Firestore
-        const userRef = doc(db, 'users', currentUser.uid);
-        try {
-          await setDoc(userRef, {
-            uid: currentUser.uid,
-            email: currentUser.email,
-            displayName: currentUser.displayName,
-            photoURL: currentUser.photoURL,
-            createdAt: serverTimestamp()
-          }, { merge: true });
-        } catch (err) {
-          handleFirestoreError(err, OperationType.WRITE, `users/${currentUser.uid}`);
-        }
-      }
-    });
-    return () => unsubscribe();
-  }, []);
 
   const messages = [
     "Mapeando características faciais...",
@@ -292,14 +244,6 @@ export default function App() {
     );
   }
 
-  if (!isAuthReady) {
-    return (
-      <div className="min-h-screen bg-gallery-white flex items-center justify-center">
-        <Loader2 className="w-12 h-12 animate-spin text-brutal-black" />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gallery-white selection:bg-neon-green selection:text-brutal-black">
         {/* Marquee Header */}
@@ -313,36 +257,9 @@ export default function App() {
           </div>
         </div>
 
-        {/* Auth Header */}
+        {/* Header */}
         <div className="bg-white border-b-4 border-brutal-black py-4 px-6 flex justify-between items-center">
           <div className="font-display text-2xl">CLONEVISION</div>
-          <div>
-            {user ? (
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt={user.displayName || ''} className="w-8 h-8 rounded-full border-2 border-brutal-black" />
-                  ) : (
-                    <UserIcon className="w-8 h-8 p-1 border-2 border-brutal-black rounded-full" />
-                  )}
-                  <span className="font-bold text-sm hidden md:block">{user.displayName}</span>
-                </div>
-                <button 
-                  onClick={logout}
-                  className="bg-brutal-black text-white px-4 py-2 text-sm font-bold hover:bg-red-500 transition-colors flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" /> SAIR
-                </button>
-              </div>
-            ) : (
-              <button 
-                onClick={loginWithGoogle}
-                className="bg-neon-green text-brutal-black border-4 border-brutal-black px-6 py-2 font-black uppercase tracking-widest hover:bg-brutal-black hover:text-neon-green transition-all flex items-center gap-2"
-              >
-                <LogIn className="w-5 h-5" /> ENTRAR COM GOOGLE
-              </button>
-            )}
-          </div>
         </div>
 
       <main className="max-w-7xl mx-auto px-4 py-12 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12">
